@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🩹 Digital Health Diary</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { nunito: ['Nunito', 'sans-serif'] },
+                    colors: {
+                        pastelPink: '#FFB6C1',
+                        pastelBlue: '#87CEEB',
+                        pastelGreen: '#98FB98',
+                        pastelPurple: '#DDA0DD',
+                        pastelYellow: '#FFFACD'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Nunito', sans-serif; }
+        .diary-card { transition: transform 0.2s, box-shadow 0.2s; }
+        .diary-card:hover { transform: translateY(-4px); box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .bounce { animation: bounce 2s infinite; }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-pastelPurple via-white to-pastelPink min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-white/80 backdrop-blur-sm shadow-md sticky top-0 z-50">
+        <div class="max-w-4xl mx-auto px-4 py-4">
+            <div class="flex items-center justify-center gap-3">
+                <span class="text-4xl bounce">🩹</span>
+                <h1 class="text-2xl font-extrabold text-gray-800">Digital Health Diary</h1>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-4 py-8">
+        
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="mb-6">
+                    {% for category, message in messages %}
+                        <div class="p-4 rounded-xl mb-2 {{ 'bg-green-100 border border-green-300 text-green-800' if category == 'success' else 'bg-red-100 border border-red-300 text-red-800' }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <div class="grid md:grid-cols-3 gap-6">
+            
+            <!-- Add Entry Form -->
+            <div class="md:col-span-1">
+                <div class="bg-white rounded-2xl shadow-lg p-6 border-2 border-pastelPurple/30 sticky top-24">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+                        <span>✏️</span> New Entry
+                    </h2>
+                    
+                    <form action="/add" method="POST" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-600 mb-2">How are you feeling?</label>
+                            <div class="grid grid-cols-5 gap-2">
+                                {% for mood in moods %}
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="mood" value="{{ mood.id }}" class="sr-only" required>
+                                        <span class="block text-center text-2xl p-2 rounded-xl hover:bg-gray-100 transition {{ 'bg-pastelGreen/30' if loop.first else '' }}">
+                                            {{ mood.emoji }}
+                                        </span>
+                                    </label>
+                                {% endfor %}
+                            </div>
+                            <div class="flex justify-between text-xs text-gray-400 mt-1 px-1">
+                                <span>Great</span>
+                                <span>Terrible</span>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-600 mb-1">Sleep (hours)</label>
+                            <input type="number" name="sleep_hours" step="0.5" min="0" max="24" placeholder="7.5" 
+                                class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-pastelPurple focus:outline-none transition">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-600 mb-1">Water intake (glasses)</label>
+                            <input type="number" name="water" min="0" max="20" placeholder="8" 
+                                class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-pastelPurple focus:outline-none transition">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-600 mb-1">Notes</label>
+                            <textarea name="notes" rows="3" placeholder="How was your day?" 
+                                class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-pastelPurple focus:outline-none transition resize-none"></textarea>
+                        </div>
+                        
+                        <button type="submit" 
+                            class="w-full bg-gradient-to-r from-pastelPurple to-pink-400 text-white font-bold py-3 px-6 rounded-xl hover:shadow-lg transition transform hover:scale-105">
+                            Save Entry 📝
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Diary Entries -->
+            <div class="md:col-span-2">
+                <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+                    <span>📖</span> Your Diary
+                </h2>
+                
+                {% if entries %}
+                    <div class="space-y-4">
+                        {% for entry in entries %}
+                            <div class="diary-card bg-white rounded-2xl shadow-lg p-5 border-2 border-pastelBlue/30">
+                                <div class="flex justify-between items-start mb-3">
+                                    <div class="flex items-center gap-3">
+                                        {% for mood in moods %}
+                                            {% if mood.id == entry.mood %}
+                                                <span class="text-4xl">{{ mood.emoji }}</span>
+                                                <div>
+                                                    <p class="font-bold text-gray-800">{{ mood.label }}</p>
+                                                    <p class="text-sm text-gray-500">{{ entry.created_at[:16] }}</p>
+                                                </div>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                    <a href="/delete/{{ entry.id }}" class="text-red-400 hover:text-red-600 transition text-xl">🗑️</a>
+                                </div>
+                                
+                                <div class="grid grid-cols-2 gap-4 mb-3">
+                                    <div class="bg-blue-50 rounded-xl p-3 text-center">
+                                        <span class="text-2xl">😴</span>
+                                        <p class="text-sm text-gray-600">Sleep</p>
+                                        <p class="font-bold text-blue-600">{{ entry.sleep_hours }} hrs</p>
+                                    </div>
+                                    <div class="bg-cyan-50 rounded-xl p-3 text-center">
+                                        <span class="text-2xl">💧</span>
+                                        <p class="text-sm text-gray-600">Water</p>
+                                        <p class="font-bold text-cyan-600">{{ entry.water }} glasses</p>
+                                    </div>
+                                </div>
+                                
+                                {% if entry.notes %}
+                                    <div class="bg-gray-50 rounded-xl p-3">
+                                        <p class="text-sm text-gray-700">{{ entry.notes }}</p>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="bg-white rounded-2xl shadow-lg p-12 text-center border-2 border-dashed border-gray-300">
+                        <span class="text-6xl mb-4 block">📝</span>
+                        <h3 class="text-xl font-bold text-gray-400 mb-2">No entries yet</h3>
+                        <p class="text-gray-400">Start writing your health diary!</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white/60 backdrop-blur-sm mt-12 py-6">
+        <div class="text-center text-gray-500 text-sm">
+            <p>🩹 Digital Health Diary - Track your wellness! 💚</p>
+        </div>
+    </footer>
+
+</body>
+</html>
